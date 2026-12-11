@@ -20,29 +20,28 @@ const clientSettings: Record<string, ClientConfig> = {
   },
 };
 
+// Connection settings are never logged, because they hold the database password.
 const createClient = (name: keyof typeof clientSettings) => {
   log(`Database client selected: ${yellow(name)}`);
-  log(`Client settings: ${JSON.stringify(clientSettings[name])}`); // Log the client settings for debugging
   return new Client(clientSettings[name]);
 };
 
 export const getClient = () => {
   const clientName = process.env.DB_CLIENT;
-  if (!clientName || !(clientName in clientSettings)) {
-    log("Using default client settings");
-
-    // Create a new client with modified settings
-    const modifiedDefaultSettings: ClientConfig = {
-      ...clientSettings.default,
-      ssl: {
-        rejectUnauthorized: false,
-      },
-    };
-
-    log(`Database client selected: default with modified settings`);
-    log(`Client settings: ${JSON.stringify(modifiedDefaultSettings)}`);
-    return new Client(modifiedDefaultSettings);
+  if (clientName && clientName in clientSettings) {
+    return createClient(clientName);
   }
 
-  return createClient(clientName);
+  // On Heroku, DATABASE_URL is set for us, so use it even if DB_CLIENT is not.
+  if (process.env.DATABASE_URL) {
+    return createClient("heroku");
+  }
+
+  log("Database client selected: default with SSL");
+  return new Client({
+    ...clientSettings.default,
+    ssl: {
+      rejectUnauthorized: false,
+    },
+  });
 };

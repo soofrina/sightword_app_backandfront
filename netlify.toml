@@ -1,0 +1,11 @@
+# Netlify settings for the monorepo. The frontend lives in frontend/,
+# so Netlify builds from there. Paths below are relative to the base.
+[build]
+  base = "frontend"
+  command = "yarn build"
+  publish = "build"
+
+[[redirects]]
+  from = "/*"
+  to = "/"
+  status = 200

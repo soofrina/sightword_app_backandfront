@@ -1,5 +1,6 @@
 import { error, log } from "./logger";
 import { getClient } from "./clients";
+import { seedFirstAdmin } from "./seed";
 import { join } from "path";
 import { migrate } from "postgres-migrations";
 
@@ -22,6 +23,15 @@ async function main() {
     log("Migrations completed successfully");
   } catch (err) {
     error("Migrations failed");
+    error(err);
+    await client.end();
+    return;
+  }
+
+  try {
+    await seedFirstAdmin(client);
+  } catch (err) {
+    error("Adding the first admin failed");
     error(err);
   } finally {
     log("Closing client");

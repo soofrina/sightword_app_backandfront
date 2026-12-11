@@ -15,13 +15,20 @@ export class DatabaseService implements OnModuleDestroy {
   private readonly pool: Pool;
 
   constructor(private readonly configService: ConfigService) {
-    this.pool = new Pool({
-      database: this.configService.getOrThrow("DB_NAME"),
-      host: this.configService.getOrThrow("DB_HOST"),
-      password: this.configService.getOrThrow("DB_PASSWORD"),
-      port: this.configService.getOrThrow("DB_PORT"),
-      user: this.configService.getOrThrow("DB_USER"),
-    });
+    // On Heroku the database is only given as DATABASE_URL and needs SSL,
+    // the same way the TypeORM connection in app.module.ts is set up.
+    this.pool = this.configService.get<boolean>("IS_HEROKU")
+      ? new Pool({
+          connectionString: this.configService.getOrThrow("DATABASE_URL"),
+          ssl: { rejectUnauthorized: false },
+        })
+      : new Pool({
+          database: this.configService.getOrThrow("DB_NAME"),
+          host: this.configService.getOrThrow("DB_HOST"),
+          password: this.configService.getOrThrow("DB_PASSWORD"),
+          port: this.configService.getOrThrow("DB_PORT"),
+          user: this.configService.getOrThrow("DB_USER"),
+        });
   }
 
   private readonly loggerService = new Logger("DatabaseService");
