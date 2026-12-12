@@ -34,7 +34,18 @@ root.render(
 // If you want your app to work offline and load faster, you can change
 // unregister() to register() below. Note this comes with some pitfalls.
 // Learn more about service workers: https://cra.link/PWA
-serviceWorkerRegistration.register();
+serviceWorkerRegistration.register({
+  // When a new version has been deployed, switch to it straight away
+  // instead of waiting until every tab of the app is closed.
+  onUpdate: (registration) => {
+    const waiting = registration.waiting;
+    if (!waiting) return;
+    waiting.addEventListener("statechange", () => {
+      if (waiting.state === "activated") window.location.reload();
+    });
+    waiting.postMessage({ type: "SKIP_WAITING" });
+  },
+});
 
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))

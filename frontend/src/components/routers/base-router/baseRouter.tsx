@@ -10,6 +10,24 @@ import ErrorPage from "@base/pages/error-page";
 import ProtectedRoute from "./protectedRoute";
 import { Role } from "@base/type/user";
 import { useEffect, useState } from "react";
+import { useRecoilValue } from "recoil";
+import { getSidebarWidth, sidebarCollapsedAtom } from "@recoil/sidebar";
+
+// Empty block that keeps page content clear of the fixed sidebar.
+// It reads the collapsed setting itself, so toggling the sidebar
+// doesn't reload the page underneath.
+const SidebarSpacer = ({ hidden = false }: { hidden?: boolean }) => {
+  const collapsed = useRecoilValue(sidebarCollapsedAtom);
+  return (
+    <div
+      className={`${hidden ? "hidden" : ""} flex-shrink-0`}
+      style={{
+        width: `${getSidebarWidth(collapsed)}px`,
+        transition: "width 0.2s ease",
+      }}
+    ></div>
+  );
+};
 
 const ALLOW_ALL_ROLES: Array<Role> = ["teacher", "admin", "student"];
 const RESTRICTED_ROLES: Array<Role> = ["teacher", "admin"];
@@ -44,7 +62,7 @@ const BaseRouter = () => {
   const StaffLayout = () => (
     <div className='flex h-screen'>
       <SideNavbar isTeacher />
-      <div className={"w-[216px] flex-shrink-0"}></div>
+      <SidebarSpacer />
       <div className='flex-grow overflow-y-auto'>
         <Outlet />
       </div>
@@ -54,11 +72,7 @@ const BaseRouter = () => {
   const StudentLayout = () => (
     <div className='flex min-h-screen w-screen'>
       <SideNavbar className={`${isSideNavbarVisible ? "" : "hidden"}`} />
-      <div
-        className={`${
-          isSideNavbarVisible ? "w-[216px] flex-shrink-0" : "hidden"
-        }`}
-      ></div>
+      <SidebarSpacer hidden={!isSideNavbarVisible} />
       {/* Placeholder */}
       <BottomNavbar className={`${isSideNavbarVisible ? "hidden" : ""}`} />
       <div className='flex-grow overflow-y-auto'>

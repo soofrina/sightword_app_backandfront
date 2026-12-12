@@ -9,6 +9,7 @@ import { getTheme } from "@base/utility/theme";
 import { userAtom } from "@recoil/user";
 import { getAvatar } from "@base/utility/common";
 import { Role } from "@base/type/user";
+import { getSidebarWidth, sidebarCollapsedAtom } from "@recoil/sidebar";
 
 interface NavbarTab {
   name: string;
@@ -68,6 +69,7 @@ const SideNavbar = ({ isTeacher = false, className = "" }: SideNavbarProps) => {
   const [theme, setTheme] = useRecoilState(themeAtom);
   const user = useRecoilValue(userAtom);
   const logoutUser = useResetRecoilState(userAtom);
+  const [collapsed, setCollapsed] = useRecoilState(sidebarCollapsedAtom);
 
   const swapThemes = () => {
     const isLight = theme.palette?.mode === "light";
@@ -94,15 +96,42 @@ const SideNavbar = ({ isTeacher = false, className = "" }: SideNavbarProps) => {
       sx={{
         backgroundColor: "primary.light",
         zIndex: 9999, // always on top
+        width: `${getSidebarWidth(collapsed)}px`,
+        transition: "width 0.2s ease",
       }}
-      className={`flex flex-col h-screen select-none fixed ${className}`}
+      className={`flex flex-col h-screen select-none fixed overflow-hidden ${className}`}
     >
-      <div className='flex flex-col justify-center items-center h-40'>
-        <Avatar className='w-16 h-16 mb-2' src={getAvatar(getUserName())} />
-        <p>{getUserName()}</p>
+      <div
+        className={`flex ${
+          collapsed ? "justify-center" : "justify-end pr-3"
+        } pt-3`}
+      >
+        <button
+          type='button'
+          onClick={() => setCollapsed(!collapsed)}
+          title={collapsed ? "Show menu names" : "Show icons only"}
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+          className='flex items-center justify-center rounded-lg p-1 text-sublineText hover:bg-selected/20'
+        >
+          <span className='material-icons'>
+            {collapsed ? "chevron_right" : "chevron_left"}
+          </span>
+        </button>
       </div>
-      <hr className='ml-12 w-36' />
-      <div className='grow py-4 px-3'>
+      <div
+        className={`flex flex-col justify-center items-center ${
+          collapsed ? "h-20" : "h-32"
+        }`}
+        title={collapsed ? getUserName() : undefined}
+      >
+        <Avatar
+          className={collapsed ? "w-10 h-10" : "w-16 h-16 mb-2"}
+          src={getAvatar(getUserName())}
+        />
+        {!collapsed && <p>{getUserName()}</p>}
+      </div>
+      <hr className={collapsed ? "mx-3" : "ml-12 w-36"} />
+      <div className={`grow py-4 ${collapsed ? "px-2" : "px-3"}`}>
         <ul className='space-y-2'>
           {isTeacher &&
             teacherTabs.map((tab) => (
@@ -112,6 +141,7 @@ const SideNavbar = ({ isTeacher = false, className = "" }: SideNavbarProps) => {
                 icon={tab.icon}
                 name={tab.name}
                 end={tab.end}
+                collapsed={collapsed}
               />
             ))}
           {!isTeacher &&
@@ -122,18 +152,20 @@ const SideNavbar = ({ isTeacher = false, className = "" }: SideNavbarProps) => {
                 icon={tab.icon}
                 name={tab.name}
                 end={tab.end}
+                collapsed={collapsed}
               />
             ))}
         </ul>
       </div>
-      <div className='h-40 px-3'>
-        <hr className='ml-12 w-36 mb-7' />
+      <div className={`h-40 ${collapsed ? "px-2" : "px-3"}`}>
+        <hr className={collapsed ? "mx-1 mb-7" : "ml-12 w-36 mb-7"} />
         <ul className='space-y-2'>
           {!isTeacher && (
             <NavbarButton
               to={studentRoutes.settings}
               icon='settings'
               name='Settings'
+              collapsed={collapsed}
             />
           )}
           {/* {isTeacher && (
@@ -151,6 +183,7 @@ const SideNavbar = ({ isTeacher = false, className = "" }: SideNavbarProps) => {
             onClick={() => logoutUser()}
             icon='logout'
             name='Log out'
+            collapsed={collapsed}
           />
         </ul>
       </div>
