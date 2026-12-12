@@ -27,7 +27,8 @@ export const parseBulkImportCsv = (
   text: string,
   columns: string[],
 ): BulkCsvResult => {
-  const cleaned = text.replace(/^﻿/, "");
+  // Drop the byte order mark that Excel adds at the start of some files
+  const cleaned = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   const parsed = parse<BulkCsvRow>(cleaned, {
     header: true,
     skipEmptyLines: "greedy",

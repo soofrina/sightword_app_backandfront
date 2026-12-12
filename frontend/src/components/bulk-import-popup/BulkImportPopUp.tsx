@@ -109,6 +109,7 @@ const BulkImportPopUp = ({
             rows.map((row) => ({
               name: row["name"],
               email: row["email"],
+              // eslint-disable-next-line camelcase
               student_id: row["student_id"],
               comment: "",
             })),
@@ -122,6 +123,7 @@ const BulkImportPopUp = ({
             rows.map((row) => ({
               name: row["name"],
               email: row["email"],
+              // eslint-disable-next-line camelcase
               staff_id: row["staff_id"],
             })),
           );
