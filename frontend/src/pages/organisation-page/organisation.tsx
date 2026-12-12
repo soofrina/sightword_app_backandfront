@@ -15,12 +15,12 @@ const Organisation = () => {
 
   return (
     <>
-      <div className='ml-8 w-full h-full flex flex-col gap-10 px-5 pt-10 pb-2 bg-backgroundDefault dark:bg-backgroundDefault-d overflow-y-auto min-w-[1050px]'>
+      <div className='ml-8 h-full flex flex-col gap-10 px-5 pt-10 pb-2 bg-backgroundDefault dark:bg-backgroundDefault-d overflow-y-auto min-w-[1050px]'>
         <Typography variant='h4' sx={{ fontWeight: "bold" }}>
           Organisation
         </Typography>
 
-        <div className='w-full flex-grow flex flex-col rounded-md overflow-hidden'>
+        <div className='w-full flex-grow flex-shrink-0 flex flex-col rounded-md overflow-hidden'>
           <Tabs
             value={value}
             onChange={tabsOnChange}

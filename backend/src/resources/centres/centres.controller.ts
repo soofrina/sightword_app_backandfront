@@ -50,8 +50,9 @@ export class CentresController {
     return plainToInstance(ClassEntityDto, classes);
   }
 
+  // Only admins add centres
   @Post()
-  @Roles(Role.teacher, Role.admin)
+  @Roles(Role.admin)
   async create(@Body() body: string[]): Promise<CentreEntityDto[]> {
     const entities = await this.centresService.createMany(body);
     return CentreEntityDto.fromMany(entities);

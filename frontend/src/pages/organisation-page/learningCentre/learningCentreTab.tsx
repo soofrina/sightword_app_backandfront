@@ -26,7 +26,7 @@ const learningCentreTab: React.FC = () => {
   const [showDeleteLCs, setShowDeleteLCs] = useState<boolean>(false);
   const [showEditLC, setShowEditLC] = useState<boolean>(false);
   const [showCreateLC, setShowCreateLC] = useState<boolean>(false);
-  // Deleting a centre also removes its classes, so only admins can do it
+  // Only admins add or delete centres (deleting one also removes its classes)
   const isAdmin = useIsAdmin();
 
   // Pop Up data
@@ -130,7 +130,7 @@ const learningCentreTab: React.FC = () => {
         <SearchBar className="h-10" placeholder="Search" 
           onChange={(event: ChangeEvent<HTMLInputElement>) => { setSearchFilter(event.target.value); }}
         />
-        {!showAltControl && <AppButton onClick={() => setShowCreateLC(true)}>Add Learning Centre</AppButton>}
+        {!showAltControl && isAdmin && <AppButton onClick={() => setShowCreateLC(true)}>Add Learning Centre</AppButton>}
         {showAltControl && isAdmin && <ThrashIcon className="hover:cursor-pointer" onClick={onDeleteSelectionOnClick} />}
       </div>
 
