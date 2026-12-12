@@ -7,8 +7,6 @@ import {
   WordAttemptProgress,
 } from "@base/type/dataTypes";
 import { updateWordAttempt } from "@base/api/lessons";
-import { useRecoilValue } from "recoil";
-import { getSidebarWidth, sidebarCollapsedAtom } from "@recoil/sidebar";
 
 interface ApprovePersonalizationProps {
   open: boolean;
@@ -23,7 +21,6 @@ const ApprovePersonalization = ({
   studentName,
   lessonWordData,
 }: ApprovePersonalizationProps) => {
-  const sidebarCollapsed = useRecoilValue(sidebarCollapsedAtom);
   const getLatestAttempt = () => {
     if (!lessonWordData?.attempts) return null;
     if (lessonWordData.attempts.length === 0) return null;
@@ -58,7 +55,7 @@ const ApprovePersonalization = ({
       onClose={onClose}
       className='bg-gray-100 flex items-center justify-center'
       // Leave room for the staff sidebar, which sits above this popup
-      style={{ paddingLeft: `${getSidebarWidth(sidebarCollapsed)}px` }}
+      style={{ paddingLeft: "216px" }}
     >
       <div className='bg-white p-6 rounded-lg shadow-md'>
         <Typography

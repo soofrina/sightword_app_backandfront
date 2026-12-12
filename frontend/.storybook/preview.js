@@ -1,7 +1,6 @@
 import "!style-loader!css-loader!postcss-loader!../src/index.css";
 
 import React from "react";
-import { RecoilRoot } from "recoil";
 import { ThemeProvider } from "@mui/material/styles";
 import { useDarkMode } from "storybook-dark-mode";
 import { themes } from "@storybook/theming";
@@ -13,11 +12,9 @@ export const decorators = [
     const { theme } = context.parameters;
     const storyTheme = useDarkMode() ? darkTheme : lightTheme;
     return (
-      <RecoilRoot>
-        <ThemeProvider theme={storyTheme}>
-          <Story />
-        </ThemeProvider>
-      </RecoilRoot>
+      <ThemeProvider theme={storyTheme}>
+        <Story />
+      </ThemeProvider>
     );
   },
 ];

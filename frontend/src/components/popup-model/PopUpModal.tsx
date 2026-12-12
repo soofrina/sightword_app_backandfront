@@ -1,11 +1,11 @@
 import Modal from "@mui/material/Modal";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { useRecoilValue } from "recoil";
-import { getSidebarWidth, sidebarCollapsedAtom } from "@recoil/sidebar";
 
 import SvgIcon from "@mui/material/SvgIcon";
 import { ReactComponent as CrossIcon } from "assets/Cancel.svg";
+
+const STAFF_SIDEBAR_WIDTH = 216;
 
 interface PopUpModalProps {
   popUpTitle: string;
@@ -28,12 +28,11 @@ const PopUpModal = ({
   altButton = <></>,
   altHeader = <></>,
 }: PopUpModalProps) => {
-  // Staff pages have a fixed sidebar on the left that sits above popups.
+  // Staff pages have a fixed 216px sidebar on the left that sits above popups.
   // Centre the popup in the space beside it and keep it narrow enough to fit,
   // so no part of the popup slides under the sidebar.
-  const sidebarCollapsed = useRecoilValue(sidebarCollapsedAtom);
   const sidebarWidth = window.location.pathname.startsWith("/staff")
-    ? getSidebarWidth(sidebarCollapsed)
+    ? STAFF_SIDEBAR_WIDTH
     : 0;
   const availableWidth = `(100vw - ${sidebarWidth}px - 48px)`;
 
