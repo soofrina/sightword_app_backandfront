@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { parseBulkImportCsv } from "@base/utility/bulkImportCsv";
 import LinearProgress from "@mui/material/LinearProgress";
 import Typography from "@mui/material/Typography";
 
@@ -9,13 +10,12 @@ interface ProcessCsvProps {
     fileChosen: File;
     validationSuccess: boolean;
     columns: string[];
-    setCreateData: (arg: any[]) => void;
+    setCreateData: (rows: { [column: string]: string }[], lines: number[]) => void;
     handleCancelUpload: () => void;
 }
 
 const ProcessCsv = ({ fileChosen, validationSuccess, columns, handleCancelUpload, setCreateData }: ProcessCsvProps) => {
     const [processingProgress, setProcessingProgress] = useState<number>(0);
-    const createData = useRef<any[]>([]);
 
     useEffect(() => {
       if (!validationSuccess) return;
@@ -23,42 +23,12 @@ const ProcessCsv = ({ fileChosen, validationSuccess, columns, handleCancelUpload
       const reader = new FileReader();
   
       reader.onload = e => {
-        const data = e.target?.result;
-        const result = data?.toString().split("\n");
-
-        createData.current = [];
-
-        const indexes: { [id: string] : number } = {};
-        
-        result?.forEach((line, index) => { 
-          line = line.trim();
-          if (index === 0) {
-            line.split(",").forEach((col, colIndex) => {
-              if (columns.includes(col.trim())) {
-                indexes[col.trim()] = colIndex;
-              }
-            });
-          }
-          else {  
-            if (line === undefined || line === "") { 
-              // end of file
-              setCreateData(createData.current);
-            }
-            else {
-              const splitStr = line.split(",");
-
-              const mappedValues: { [id: string] : string } = {};
-              for (const col in indexes) {
-                mappedValues[col] = splitStr[indexes[col]];
-              }
-              
-              createData.current.push(mappedValues);
-            }
-          }
-
-          const progress = (index + 1) / result.length * 100; 
-          setProcessingProgress(progress);
-        });
+        const text = e.target?.result?.toString() ?? "";
+        const result = parseBulkImportCsv(text, columns);
+        setProcessingProgress(100);
+        // Validation already passed, so send every row in one go.
+        // This no longer depends on an empty line at the end of the file.
+        setCreateData(result.rows, result.lines);
       };
   
       reader.readAsText(fileChosen);

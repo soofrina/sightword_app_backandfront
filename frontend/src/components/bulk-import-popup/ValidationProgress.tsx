@@ -7,6 +7,11 @@ import { ReactComponent as CancelIcon } from "assets/Cancel.svg";
 import { ReactComponent as ValidationPassIcon } from "assets/ValidationPass.svg";
 import { ReactComponent as ValidationErrorIcon } from "assets/ValidationError.svg";
 import { ImportTarget } from "./BulkImportPopUp";
+import {
+  allBulkCsvErrors,
+  BulkCsvResult,
+  parseBulkImportCsv,
+} from "@base/utility/bulkImportCsv";
 
 interface ValidationProgressRowProps {
   row: number;
@@ -115,57 +120,42 @@ const ValidationProgress = ({
 
   const [showResetButton, setShowResetbutton] = useState<boolean>(false);
 
-  const validatePresence = (
-    csvData: string[] | undefined,
-    targetCol: string,
+  const [errorMessages, setErrorMessages] = useState<string[]>([]);
+
+  const checkColumn = (
+    result: BulkCsvResult,
+    col: string,
     setProgress: (p: number) => void,
     setError: (b: boolean) => void,
   ) => {
-    let targetIndex = -1;
-
-    csvData?.forEach((line, index) => {
-      if (index === 0) {
-        line.split(",").forEach((col, colIndex) => {
-          if (col.trim() === targetCol.trim()) {
-            targetIndex = colIndex;
-          }
-        });
-      } else {
-        const progress = ((index + 1) / csvData.length) * 100;
-        if (targetIndex === -1) {
-          // column index not found from above
-          setError(true);
-          return;
-        } else if (line === undefined || line === "") {
-          // end of file
-          setProgress(progress);
-        } else if (line.split(",")[targetIndex].trim() === "") {
-          // entry missing
-          setError(true);
-          return;
-        } else {
-          setProgress(progress);
-        }
-      }
-    });
+    const hasError =
+      (result.columnErrors[col] ?? []).length > 0 ||
+      result.otherErrors.length > 0;
+    if (hasError) setError(true);
+    else setProgress(100);
   };
 
   const validateCSV = () => {
     const reader = new FileReader();
 
     reader.onload = (e) => {
-      const data = e.target?.result;
-      const result = data?.toString().split("\n");
+      const text = e.target?.result?.toString() ?? "";
+      const columns =
+        importTarget === ImportTarget.STUDENT
+          ? ["name", "email", "student_id"]
+          : ["name", "email", "staff_id", "role"];
+      const result = parseBulkImportCsv(text, columns);
+      setErrorMessages(allBulkCsvErrors(result));
 
       if (importTarget === ImportTarget.STUDENT) {
-        validatePresence(result, "name", setRow1Progress, setRow1Error);
-        validatePresence(result, "student_id", setRow2Progress, setRow2Error);
-        validatePresence(result, "email", setRow3Progress, setRow3Error);
+        checkColumn(result, "name", setRow1Progress, setRow1Error);
+        checkColumn(result, "student_id", setRow2Progress, setRow2Error);
+        checkColumn(result, "email", setRow3Progress, setRow3Error);
       } else if (importTarget === ImportTarget.TEACHER) {
-        validatePresence(result, "name", setRow1Progress, setRow1Error);
-        validatePresence(result, "staff_id", setRow2Progress, setRow2Error);
-        validatePresence(result, "email", setRow3Progress, setRow3Error);
-        validatePresence(result, "role", setRow4Progress, setRow4Error);
+        checkColumn(result, "name", setRow1Progress, setRow1Error);
+        checkColumn(result, "staff_id", setRow2Progress, setRow2Error);
+        checkColumn(result, "email", setRow3Progress, setRow3Error);
+        checkColumn(result, "role", setRow4Progress, setRow4Error);
       }
     };
 
@@ -206,13 +196,20 @@ const ValidationProgress = ({
     row1Progress,
     row2Progress,
     row3Progress,
+    row4Progress,
     row1Error,
     row2Error,
     row3Error,
+    row4Error,
   ]);
 
   const resetStates = () => {
     setShowResetbutton(false);
+    setErrorMessages([]);
+    setRow1Error(false);
+    setRow2Error(false);
+    setRow3Error(false);
+    setRow4Error(false);
 
     setRow1Progress(0);
     setRow2Progress(0);
@@ -352,6 +349,20 @@ const ValidationProgress = ({
 
         <NewUploadButton />
       </div>
+
+      {showResetButton && errorMessages.length > 0 && (
+        <ul
+          className='w-full max-h-40 overflow-y-auto text-left text-xs list-disc pl-6'
+          style={{ color: "#FF6D56" }}
+        >
+          {errorMessages.slice(0, 20).map((message, index) => (
+            <li key={index}>{message}</li>
+          ))}
+          {errorMessages.length > 20 && (
+            <li>and {errorMessages.length - 20} more.</li>
+          )}
+        </ul>
+      )}
     </div>
   );
 };
