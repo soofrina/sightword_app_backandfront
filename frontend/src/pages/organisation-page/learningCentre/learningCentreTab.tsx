@@ -26,7 +26,7 @@ const learningCentreTab: React.FC = () => {
   const [showDeleteLCs, setShowDeleteLCs] = useState<boolean>(false);
   const [showEditLC, setShowEditLC] = useState<boolean>(false);
   const [showCreateLC, setShowCreateLC] = useState<boolean>(false);
-  // Only admins add or delete centres (deleting one also removes its classes)
+  // Only admins add, rename or delete centres (deleting one also removes its classes)
   const isAdmin = useIsAdmin();
 
   // Pop Up data
@@ -91,38 +91,38 @@ const learningCentreTab: React.FC = () => {
     setShowDeleteLCs(true);
   };
 
-  const columns: GridColDef[] = [
-    {
-      field: "name",
-      headerName: "Learning Centre",
-      flex: 1,
+  const nameColumn: GridColDef = {
+    field: "name",
+    headerName: "Learning Centre",
+    flex: 1,
+  };
+
+  const actionColumn: GridColDef = {
+    field: " ",
+    headerName: " ",
+    width: 100,
+    renderCell: (params: GridRenderCellParams) => {
+      return (
+        <div className='flex flex-row gap-2 items-center justify-start'>
+          <SvgIcon
+            component={PencilIcon}
+            viewBox='0 0 24 24'
+            sx={{ width: "24px", cursor: "pointer" }}
+            onClick={() => onEditButtonOnClick(params.row)}
+          />
+          <SvgIcon
+            component={ThrashIcon}
+            viewBox='0 0 24 24'
+            sx={{ width: "24px", cursor: "pointer" }}
+            onClick={() => onDeleteButtonOnClick(params.row)}
+          />
+        </div>
+      );
     },
-    {
-      field: " ",
-      headerName: " ",
-      width: 100,
-      renderCell: (params: GridRenderCellParams) => {
-        return (
-          <div className='flex flex-row gap-2 items-center justify-start'>
-            <SvgIcon
-              component={PencilIcon}
-              viewBox='0 0 24 24'
-              sx={{ width: "24px", cursor: "pointer" }}
-              onClick={() => onEditButtonOnClick(params.row)}
-            />
-            {isAdmin && (
-              <SvgIcon
-                component={ThrashIcon}
-                viewBox='0 0 24 24'
-                sx={{ width: "24px", cursor: "pointer" }}
-                onClick={() => onDeleteButtonOnClick(params.row)}
-              />
-            )}
-          </div>
-        );
-      },
-    },
-  ];
+  };
+
+  // Teachers only view centres, so they get no edit or delete column
+  const columns: GridColDef[] = isAdmin ? [nameColumn, actionColumn] : [nameColumn];
 
   return (
     <>

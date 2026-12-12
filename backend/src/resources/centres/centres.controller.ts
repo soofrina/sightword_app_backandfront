@@ -58,8 +58,9 @@ export class CentresController {
     return CentreEntityDto.fromMany(entities);
   }
 
+  // Only admins rename centres
   @Put(":id")
-  @Roles(Role.teacher, Role.admin)
+  @Roles(Role.admin)
   async updateById(
     @Param("id") id: string,
     @Body() body: UpdateCentreDto,
