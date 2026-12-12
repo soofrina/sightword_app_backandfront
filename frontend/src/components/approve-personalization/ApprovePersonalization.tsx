@@ -54,6 +54,8 @@ const ApprovePersonalization = ({
       open={open}
       onClose={onClose}
       className='bg-gray-100 flex items-center justify-center'
+      // Leave room for the staff sidebar, which sits above this popup
+      style={{ paddingLeft: "216px" }}
     >
       <div className='bg-white p-6 rounded-lg shadow-md'>
         <Typography

@@ -5,6 +5,8 @@ import Typography from "@mui/material/Typography";
 import SvgIcon from "@mui/material/SvgIcon";
 import { ReactComponent as CrossIcon } from "assets/Cancel.svg";
 
+const STAFF_SIDEBAR_WIDTH = 216;
+
 interface PopUpModalProps {
   popUpTitle: string;
   children: React.ReactNode;
@@ -26,6 +28,14 @@ const PopUpModal = ({
   altButton = <></>,
   altHeader = <></>,
 }: PopUpModalProps) => {
+  // Staff pages have a fixed 216px sidebar on the left that sits above popups.
+  // Centre the popup in the space beside it and keep it narrow enough to fit,
+  // so no part of the popup slides under the sidebar.
+  const sidebarWidth = window.location.pathname.startsWith("/staff")
+    ? STAFF_SIDEBAR_WIDTH
+    : 0;
+  const availableWidth = `(100vw - ${sidebarWidth}px - 48px)`;
+
   return (
     <Modal
       style={{ zIndex: 12 }}
@@ -45,13 +55,13 @@ const PopUpModal = ({
         sx={{
           position: "absolute",
           top: "50%",
-          left: "50%",
+          left: `calc(50% + ${sidebarWidth / 2}px)`,
           transform: "translate(-50%, -50%)",
           width: "max-content",
-          minWidth: minWidth,
-          minHeight: minHeight,
-          maxWidth: "80%",
-          maxHeight: "60%",
+          minWidth: `min(${minWidth}, calc${availableWidth})`,
+          minHeight: `min(${minHeight}, 85vh)`,
+          maxWidth: `calc${availableWidth}`,
+          maxHeight: "85vh",
           overflow: "auto",
           outline: "none",
           backfaceVisibility: "hidden",
