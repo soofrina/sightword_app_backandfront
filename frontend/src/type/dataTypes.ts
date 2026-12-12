@@ -101,6 +101,7 @@ export interface StudentData {
   email: string;
   name: string;
   studentId: string;
+  noLongerInDas?: boolean;
 }
 // export interface WordData {
 //   id: string;
@@ -245,6 +246,7 @@ export interface StudentMassData {
   email: string;
   name: string;
   studentId: string;
+  noLongerInDas?: boolean;
   classes: MassClassData[];
 }
 

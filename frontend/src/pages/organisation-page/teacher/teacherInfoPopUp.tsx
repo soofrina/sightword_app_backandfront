@@ -37,6 +37,7 @@ interface TeacherInfoPopUpProps {
   onClose: () => void;
   data: TeacherRowFormat | undefined;
   editNow?: boolean; // allow entering pop up to edit right away
+  canEdit?: boolean; // only admins can edit teachers
 }
 
 type ClassOptionsType = { label: string; options: OptionData[] };
@@ -51,6 +52,7 @@ const TeacherInfoPopUp = ({
   onClose,
   data,
   editNow = false,
+  canEdit = true,
 }: TeacherInfoPopUpProps) => {
   const [createTeacher, setCreateTeacher] = useRecoilState(atom);
   const resetCreateTeacher = useResetRecoilState(atom);
@@ -304,7 +306,7 @@ const TeacherInfoPopUp = ({
       popUpTitle={isEditing ? "Edit Details" : createTeacher.name}
       open={open}
       onClose={onPopUpClose}
-      altButton={editButton}
+      altButton={canEdit ? editButton : undefined}
     >
       <div className='w-full h-full flex flex-col'>
         <div className='flex-grow grid grid-cols-3 gap-y-4 gap-x-10 mb-6 mt-3'>

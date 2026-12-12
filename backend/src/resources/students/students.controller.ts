@@ -19,8 +19,11 @@ import {
   CreateStudentDto,
   DetailedStudentDto,
   StudentDto,
+  UpdateStudentDasStatusDto,
   UpdateStudentDto,
 } from "./dto/students.dto";
+import { CurrentUser } from "decorators/currentUser.decorator";
+import { JwtPayload } from "entities/jwt.entities";
 import { StudentsService } from "./students.service";
 
 @Controller("students")
@@ -36,12 +39,14 @@ export class StudentsController {
   }
 
   @Get("/mass")
+  @Roles(Role.teacher, Role.admin)
   async getWithClassesAndCentres() {
     const students = await this.studentsService.getWithClassesAndCentres();
     return DetailedStudentDto.fromMany(students);
   }
 
   @Get(":id")
+  @Roles(Role.student, Role.teacher, Role.admin)
   async getById(@Param("id") id: string): Promise<StudentDto> {
     const isUuid = Uuid.test(id);
     if (!isUuid) throw new NotFoundException();
@@ -50,6 +55,7 @@ export class StudentsController {
   }
 
   @Post()
+  @Roles(Role.teacher, Role.admin)
   async create(
     @Body(new ParseArrayPipe({ items: CreateStudentDto }))
     body: CreateStudentDto[],
@@ -62,6 +68,7 @@ export class StudentsController {
   }
 
   @Put(":id")
+  @Roles(Role.teacher, Role.admin)
   async updateById(
     @Param("id") id: string,
     @Body() body: UpdateStudentDto,
@@ -72,7 +79,28 @@ export class StudentsController {
     return student;
   }
 
+  @Put(":id/das-status")
+  @Roles(Role.teacher, Role.admin)
+  async updateDasStatus(
+    @Param("id") id: string,
+    @Body() body: UpdateStudentDasStatusDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<StudentDto> {
+    const isUuid = Uuid.test(id);
+    if (!isUuid) throw new NotFoundException();
+    // Throws Not Found if the student does not exist
+    await this.studentsService.findOneById(id);
+    return this.studentsService.setNoLongerInDas(
+      id,
+      body.noLongerInDas,
+      user.id,
+    );
+  }
+
+  // Teachers cannot delete students. They mark them as no longer in DAS
+  // instead, and an admin deletes them.
   @Delete(":id")
+  @Roles(Role.admin)
   async deleteById(@Param("id") id: string): Promise<StudentDto> {
     const isUuid = Uuid.test(id);
     if (!isUuid) throw new NotFoundException();

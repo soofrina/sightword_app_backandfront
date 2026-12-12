@@ -2,6 +2,8 @@ import * as Uuid from "utils/uuid";
 import { AdminDto, CreateAdminDto } from "./dto/admins.dto";
 import { AdminsService } from "./admins.service";
 import { AdminUser } from "entities/admin.entities";
+import { Roles } from "decorators/roles.decorator";
+import { Role } from "entities/roles.entities";
 import { BadRequestException } from "@nestjs/common/exceptions";
 import {
   Body,
@@ -20,12 +22,14 @@ export class AdminsController {
   constructor(private readonly adminsService: AdminsService) {}
 
   @Get()
+  @Roles(Role.teacher, Role.admin)
   async get(): Promise<AdminDto[]> {
     const adminUsers = await this.adminsService.get();
     return AdminDto.fromAdminUsers(adminUsers);
   }
 
   @Get(":id")
+  @Roles(Role.teacher, Role.admin)
   async getById(@Param("id") id: string): Promise<AdminDto> {
     const isUuid = Uuid.test(id);
     if (!isUuid) throw new BadRequestException("Invalid UUID");
@@ -37,6 +41,7 @@ export class AdminsController {
   }
 
   @Post()
+  @Roles(Role.admin)
   @HttpCode(201)
   async create(
     @Body(new ParseArrayPipe({ items: CreateAdminDto }))
@@ -51,6 +56,7 @@ export class AdminsController {
   }
 
   @Delete(":id")
+  @Roles(Role.admin)
   async deleteById(@Param("id") id: string): Promise<AdminDto> {
     const isUuid = Uuid.test(id);
     if (!isUuid) throw new BadRequestException("Invalid UUID");

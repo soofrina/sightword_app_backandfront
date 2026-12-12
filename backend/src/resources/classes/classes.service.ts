@@ -69,7 +69,10 @@ export class ClassesService {
     return classEntity;
   }
 
-  async create(classEntity: ClassDatum): Promise<Class> {
+  async create(
+    classEntity: ClassDatum,
+    creatorTeacherId: string | null = null,
+  ): Promise<Class> {
     const newClass = this.classesRepository.create(classEntity);
     const createdClass = await this.dataSource.transaction(
       async (entityManager) => {
@@ -78,6 +81,14 @@ export class ClassesService {
           classId: createdClass.id,
           centreId: classEntity.centreId,
         });
+        // A teacher who creates a class teaches it, so they can manage it
+        if (creatorTeacherId) {
+          await entityManager.insert(ClassTeacher, {
+            classId: createdClass.id,
+            teacherId: creatorTeacherId,
+            isFormTeacher: false,
+          });
+        }
         return createdClass;
       },
     );
@@ -122,11 +133,20 @@ export class ClassesService {
       await this.ClassTeacherRepository.restore(existing.id);
       return existing;
     }
+    // Already in the class, e.g. the teacher who created it
+    if (existing) return existing;
     await this.ClassTeacherRepository.save({
       classId: classId,
       teacherId: teacherId,
       isFormTeacher: isFormTeacher,
     });
+  }
+
+  async isTeacherOfClass(classId: string, teacherId: string): Promise<boolean> {
+    const count = await this.ClassTeacherRepository.count({
+      where: { classId, teacherId },
+    });
+    return count > 0;
   }
 
   async removeTeacherFromClass(classId: string, teacherId: string) {

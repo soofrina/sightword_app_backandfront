@@ -16,6 +16,7 @@ import { useSearchParams, useMatch } from "react-router-dom";
 import AddTeacherPopUp from "@components/add-teacher-popup";
 import LessonPlan from "../lesson-plan";
 import { useQuery } from "@tanstack/react-query";
+import { useIsAdmin, useTeacherId } from "@base/utility/permissions";
 import { getClassById } from "@base/api/classes";
 import { staffRoutes } from "@base/constants/routes";
 import { Class } from "@base/type/dataTypes";
@@ -102,6 +103,12 @@ const viewClassPage = () => {
   const [classData, setClassData] = useState<Class>();
   const [students, setStudents] = useState<Student[]>([]);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
+
+  // Admins can change any class. Teachers can only change classes they teach.
+  const isAdmin = useIsAdmin();
+  const myTeacherId = useTeacherId();
+  const canManageClass =
+    isAdmin || (!!myTeacherId && teachers.some((t) => t.id === myTeacherId));
 
   // obtain classId from url params
   const match = useMatch(`${staffRoutes.viewClass}/:classId`);
@@ -284,21 +291,23 @@ const viewClassPage = () => {
               <p className='text-textSecondary dark:text-textSecondary-d mb-4'>
                 Class Details
               </p>
-              <div className='flex items-center'>
-                <OrangePencilIcon
-                  className='cursor-pointer'
-                  handleEditClass={() => setIsEditClassModalOpen(true)}
-                />
-                <SvgIcon
-                  className='cursor-pointer'
-                  component={ThrashIcon}
-                  viewBox='0 0 24 24'
-                  sx={{ width: "24px" }}
-                  onClick={() => {
-                    setIsDeleteClassModalOpen(true);
-                  }}
-                />
-              </div>
+              {canManageClass && (
+                <div className='flex items-center'>
+                  <OrangePencilIcon
+                    className='cursor-pointer'
+                    handleEditClass={() => setIsEditClassModalOpen(true)}
+                  />
+                  <SvgIcon
+                    className='cursor-pointer'
+                    component={ThrashIcon}
+                    viewBox='0 0 24 24'
+                    sx={{ width: "24px" }}
+                    onClick={() => {
+                      setIsDeleteClassModalOpen(true);
+                    }}
+                  />
+                </div>
+              )}
             </div>
             {!isFetchingClass && (
               <ul>

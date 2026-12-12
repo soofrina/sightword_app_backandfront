@@ -15,7 +15,16 @@ import {
   Put,
   NotFoundException,
   Query,
+  ForbiddenException,
 } from "@nestjs/common";
+import { Roles } from "decorators/roles.decorator";
+import { Role } from "entities/roles.entities";
+import { JwtPayload } from "entities/jwt.entities";
+import {
+  CurrentUser,
+  getTeacherId,
+  isAdmin,
+} from "decorators/currentUser.decorator";
 import {
   CreateClassCentreDto,
   CreateClassDto,
@@ -34,6 +43,7 @@ export class ClassesController {
   ) {}
 
   @Get()
+  @Roles(Role.student, Role.teacher, Role.admin)
   async get(
     @Query("studentId") studentId?: string,
     @Query("teacherId") teacherId?: string,
@@ -53,6 +63,7 @@ export class ClassesController {
   }
 
   @Get(":id")
+  @Roles(Role.student, Role.teacher, Role.admin)
   async getById(@Param("id") id: string): Promise<DetailedClassDto> {
     const classEntity = await this.classesService.findOneById(id);
     if (!classEntity) throw new NotFoundException();
@@ -60,16 +71,47 @@ export class ClassesController {
   }
 
   @Post()
-  async create(@Body() body: CreateClassDto): Promise<Class> {
-    const classEntity = await this.classesService.create(body);
+  @Roles(Role.teacher, Role.admin)
+  async create(
+    @Body() body: CreateClassDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<Class> {
+    // A teacher who creates a class is added to it as one of its teachers
+    const creatorTeacherId = isAdmin(user) ? null : getTeacherId(user);
+    const classEntity = await this.classesService.create(
+      body,
+      creatorTeacherId,
+    );
     return classEntity;
   }
 
+  /**
+   * Admins can manage any class. Teachers can only manage classes they teach.
+   */
+  private async assertCanManageClass(
+    user: JwtPayload,
+    classId: string,
+  ): Promise<void> {
+    if (isAdmin(user)) return;
+    const teacherId = getTeacherId(user);
+    if (
+      !teacherId ||
+      !Uuid.test(classId) ||
+      !(await this.classesService.isTeacherOfClass(classId, teacherId))
+    )
+      throw new ForbiddenException(
+        "Only this class's teachers or an admin can change this class.",
+      );
+  }
+
   @Post(":id/teachers")
+  @Roles(Role.teacher, Role.admin)
   async createClassTeacher(
     @Param("id") classId: string,
     @Body() body: CreateClassTeacherDto,
+    @CurrentUser() user: JwtPayload,
   ): Promise<void> {
+    await this.assertCanManageClass(user, classId);
     const isUuid = Uuid.test(classId);
     if (!isUuid) throw new NotFoundException();
     const { teacherId, isFormTeacher } = body;
@@ -85,10 +127,13 @@ export class ClassesController {
   }
 
   @Post(":id/students")
+  @Roles(Role.teacher, Role.admin)
   async createClassStudent(
     @Param("id") classId: string,
     @Body() body: CreateClassStudentDto,
+    @CurrentUser() user: JwtPayload,
   ): Promise<void> {
+    await this.assertCanManageClass(user, classId);
     const isUuid = Uuid.test(classId);
     if (!isUuid) throw new NotFoundException();
     const { studentId } = body;
@@ -103,25 +148,36 @@ export class ClassesController {
   }
 
   @Put(":id")
+  @Roles(Role.teacher, Role.admin)
   async updateByid(
     @Param("id") id: string,
     @Body() body: UpdateClassDto,
+    @CurrentUser() user: JwtPayload,
   ): Promise<Class> {
+    await this.assertCanManageClass(user, id);
     const entity = await this.classesService.updateById(id, body);
     return entity;
   }
 
   @Delete(":id")
-  async deleteById(@Param("id") id: string): Promise<Class> {
+  @Roles(Role.teacher, Role.admin)
+  async deleteById(
+    @Param("id") id: string,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<Class> {
+    await this.assertCanManageClass(user, id);
     const deletedEntity = await this.classesService.deleteById(id);
     return deletedEntity;
   }
 
   @Delete(":id/teachers/:teacherId")
+  @Roles(Role.teacher, Role.admin)
   async deleteClassTeacher(
     @Param("id") classId: string,
     @Param("teacherId") teacherId: string,
+    @CurrentUser() user: JwtPayload,
   ): Promise<void> {
+    await this.assertCanManageClass(user, classId);
     const classIdIsUuid = Uuid.test(classId);
     const teacherIdIsUuid = Uuid.test(teacherId);
     if (!classIdIsUuid || !teacherIdIsUuid) throw new NotFoundException();
@@ -132,10 +188,13 @@ export class ClassesController {
   }
 
   @Delete(":id/students/:studentId")
+  @Roles(Role.teacher, Role.admin)
   async deleteClassStudent(
     @Param("id") classId: string,
     @Param("studentId") studentId: string,
+    @CurrentUser() user: JwtPayload,
   ): Promise<void> {
+    await this.assertCanManageClass(user, classId);
     const classIdIsUuid = Uuid.test(classId);
     const studentIdIsUuid = Uuid.test(studentId);
     if (!classIdIsUuid || !studentIdIsUuid) throw new NotFoundException();
@@ -147,22 +206,27 @@ export class ClassesController {
   }
 
   @Get(":id/students")
+  @Roles(Role.student, Role.teacher, Role.admin)
   async getClassStudents(@Param("id") classId: string): Promise<StudentDto[]> {
     const students = await this.classesService.getStudentsInClass(classId);
     return StudentDto.fromMany(students);
   }
 
   @Get(":id/teachers")
+  @Roles(Role.student, Role.teacher, Role.admin)
   async getClassTeachers(@Param("id") classId: string): Promise<TeacherDto[]> {
     const teachers = await this.classesService.getTeachersInClass(classId);
     return TeacherDto.fromTeacherUsers(teachers);
   }
 
   @Post(":id/centre")
+  @Roles(Role.teacher, Role.admin)
   async addClassToCentre(
     @Param("id") id: string,
     @Body() classCentreDto: CreateClassCentreDto,
+    @CurrentUser() user: JwtPayload,
   ): Promise<void> {
+    await this.assertCanManageClass(user, id);
     const isUuid = Uuid.test(id);
     if (!isUuid) throw new NotFoundException();
     const { centreId } = classCentreDto;
@@ -173,10 +237,13 @@ export class ClassesController {
   }
 
   @Delete(":id/centre/:centreId")
+  @Roles(Role.teacher, Role.admin)
   async removeClassFromCentre(
     @Param("id") id: string,
     @Param("centreId") centreId: string,
+    @CurrentUser() user: JwtPayload,
   ): Promise<void> {
+    await this.assertCanManageClass(user, id);
     const isUuid = Uuid.test(id);
     if (!isUuid) throw new NotFoundException();
     const isCentreUuid = Uuid.test(centreId);

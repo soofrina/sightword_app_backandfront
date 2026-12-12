@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtPayload } from "entities/jwt.entities";
 import { Role } from "entities/roles.entities";
@@ -55,15 +59,18 @@ export class AuthenticationService {
     return this.login(email);
   }
 
-  refreshToken(access: string, refresh: string) {
+  async refreshToken(access: string, refresh: string) {
     // Decode the user from the access and refresh tokens
     // Not going to update the lastLoggedIn field in the database since that might cause
     // some inconsistencies if the token is refreshed while the user was already logged
     // in (i.e. automatic refresh).
-    const accessPayload = this.sessionService.getPayload(access);
-    const refreshPayload = this.sessionService.getPayload(refresh);
+    // Both tokens must have been signed by this server, and the refresh token
+    // must not have expired.
+    const accessPayload =
+      this.sessionService.verifyPayloadIgnoringExpiry(access);
+    const refreshPayload = this.sessionService.verifyPayload(refresh);
 
-    if (!accessPayload || !refreshPayload) throw new BadRequestException();
+    if (!accessPayload || !refreshPayload) throw new UnauthorizedException();
 
     if (
       accessPayload.email !== refreshPayload.email ||
@@ -71,12 +78,20 @@ export class AuthenticationService {
     )
       throw new BadRequestException();
 
+    // Read the roles again, so a change of role takes effect on the next refresh
+    const roles = await this.getRolesByUserId(refreshPayload.id);
+    const payload: JwtPayload = {
+      id: refreshPayload.id,
+      email: refreshPayload.email,
+      roles: roles,
+    };
+
     const accessToken = this.sessionService.generateToken(
-      accessPayload,
+      payload,
       this.accessDuration,
     );
     const refreshToken = this.sessionService.generateToken(
-      refreshPayload,
+      payload,
       this.refreshDuration,
     );
 

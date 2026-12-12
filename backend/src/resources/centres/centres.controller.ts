@@ -11,6 +11,8 @@ import {
   Put,
 } from "@nestjs/common";
 import { Centre } from "entities/centre.entities";
+import { Roles } from "decorators/roles.decorator";
+import { Role } from "entities/roles.entities";
 import { plainToInstance } from "utils/transformer";
 import { ClassEntityDto } from "resources/classes/dto/classes.dto";
 import { CentreEntityDto, UpdateCentreDto } from "./dto/centres.dto";
@@ -21,12 +23,14 @@ export class CentresController {
 
   // TODO: Not hydrated, Check and implement
   @Get()
+  @Roles(Role.student, Role.teacher, Role.admin)
   async get(): Promise<Centre[]> {
     const entities = await this.centresService.get();
     return entities;
   }
 
   @Get(":id")
+  @Roles(Role.student, Role.teacher, Role.admin)
   async getById(@Param("id") id: string): Promise<Centre> {
     const isUuid = Uuid.test(id);
     if (!isUuid) throw new NotFoundException();
@@ -36,6 +40,7 @@ export class CentresController {
   }
 
   @Get(":id/classes")
+  @Roles(Role.student, Role.teacher, Role.admin)
   async getClassesByCentreId(
     @Param("id") id: string,
   ): Promise<ClassEntityDto[]> {
@@ -46,12 +51,14 @@ export class CentresController {
   }
 
   @Post()
+  @Roles(Role.teacher, Role.admin)
   async create(@Body() body: string[]): Promise<CentreEntityDto[]> {
     const entities = await this.centresService.createMany(body);
     return CentreEntityDto.fromMany(entities);
   }
 
   @Put(":id")
+  @Roles(Role.teacher, Role.admin)
   async updateById(
     @Param("id") id: string,
     @Body() body: UpdateCentreDto,
@@ -60,7 +67,9 @@ export class CentresController {
     return entity;
   }
 
+  // Deleting a centre also removes its classes, so only admins can do it
   @Delete(":id")
+  @Roles(Role.admin)
   async deleteById(@Param("id") id: string): Promise<Centre> {
     const entity = await this.centresService.deleteById(id);
     return entity;

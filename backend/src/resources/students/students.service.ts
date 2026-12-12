@@ -144,6 +144,20 @@ export class StudentsService {
     return this.findOneById(uuid);
   }
 
+  async setNoLongerInDas(
+    uuid: string,
+    noLongerInDas: boolean,
+    updatedBy: string | null = null,
+  ): Promise<StudentDto> {
+    await this.studentRepository
+      .createQueryBuilder()
+      .update(Student)
+      .set({ noLongerInDas, updatedBy })
+      .where({ id: uuid })
+      .execute();
+    return this.findOneById(uuid);
+  }
+
   async deleteById(uuid: string): Promise<void> {
     const results = await this.studentUserRepository
       .createQueryBuilder()

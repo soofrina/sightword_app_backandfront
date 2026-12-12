@@ -3,6 +3,7 @@ import { Identifier } from "entities/common";
 import { instanceToPlain, plainToInstance } from "utils/transformer";
 import {
   IsArray,
+  IsBoolean,
   IsEmail,
   IsInt,
   IsNotEmpty,
@@ -86,12 +87,22 @@ export class CreateStudentDto extends UpdateStudentDto {
   email!: string;
 }
 
+export class UpdateStudentDasStatusDto {
+  @Expose()
+  @IsBoolean()
+  noLongerInDas!: boolean;
+}
+
 @Exclude()
 export class StudentDto extends CreateStudentDto {
   @Expose({ name: "id" })
   @IsNotEmpty()
   @IsUUID()
   id!: string;
+
+  @Expose()
+  @IsBoolean()
+  noLongerInDas!: boolean;
 
   static from(studentUser: StudentUser): StudentDto {
     return {
@@ -100,6 +111,7 @@ export class StudentDto extends CreateStudentDto {
       name: studentUser.student.name,
       studentId: studentUser.student.studentId,
       comments: studentUser.student.comments ?? "",
+      noLongerInDas: studentUser.student.noLongerInDas,
     };
   }
 

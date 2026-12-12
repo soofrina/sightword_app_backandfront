@@ -26,7 +26,8 @@ import { MassClassData } from "@base/type/dataTypes";
 import { NumberToDay } from "@base/constants/datetime";
 
 import { useQuery } from "@tanstack/react-query";
-import { getMassStudents } from "@base/api/students";
+import { getMassStudents, setStudentDasStatus } from "@base/api/students";
+import { useIsAdmin } from "@base/utility/permissions";
 
 import SvgIcon from "@mui/material/SvgIcon";
 import { ReactComponent as PlusIcon } from "@base/assets/plus.svg";
@@ -42,7 +43,16 @@ export type StudentRowFormat = {
   class2: MassClassData | null;
   learningCentre: string;
   comment?: string;
+  noLongerInDas: boolean;
 };
+
+const NO_LONGER_IN_DAS = "No longer in DAS";
+
+const statusDropdown: SelectOptionData[] = [
+  { name: "Show all", value: "all", id: 0 },
+  { name: "In DAS", value: "inDas", id: 1 },
+  { name: NO_LONGER_IN_DAS, value: "noLongerInDas", id: 2 },
+];
 
 const getColSelectData = (
   rows: StudentRowFormat[],
@@ -85,6 +95,10 @@ const dayOfClassDropdown: SelectOptionData[] = [
 ];
 
 const StudentTab = () => {
+  // Teachers cannot delete students. They mark them as no longer in DAS
+  // instead, and admins can filter for those and delete them.
+  const isAdmin = useIsAdmin();
+
   // Pop Up open/close control
   const [showMoreFilters, setShowMoreFilters] = useState<boolean>(false);
   const [showBulkImport, setShowBulkImport] = useState<boolean>(false);
@@ -111,6 +125,7 @@ const StudentTab = () => {
   const [searchFilter, setSearchFilter] = useState<string>("");
   const [lcFilter, setLcFilter] = useState<string>("all");
   const [classDayFilter, setClassDayFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
 
   const getStudentsData = async () => {
     const allStudentsData = await getMassStudents();
@@ -133,6 +148,7 @@ const StudentTab = () => {
           class2: student.classes.length > 1 ? student.classes[1] : null,
           learningCentre: Array.from(uniqueCentres).join(", "),
           comment: "",
+          noLongerInDas: !!student.noLongerInDas,
         };
       }),
     );
@@ -178,6 +194,24 @@ const StudentTab = () => {
     setShowDeleteStudents(true);
   };
 
+  const setDasStatus = async (
+    rows: StudentRowFormat[],
+    noLongerInDas: boolean,
+  ) => {
+    try {
+      await Promise.all(
+        rows.map((row) => setStudentDasStatus(row.id, noLongerInDas)),
+      );
+    } finally {
+      getStudentsData();
+    }
+  };
+
+  const getSelectedRows = () =>
+    tableRows.filter((value: StudentRowFormat) =>
+      selectionIds.includes(value.id),
+    );
+
   const onViewStudentOnClick = (row: StudentRowFormat, editNow: boolean) => {
     setToViewStudent(row);
     setEditViewStudentNow(editNow);
@@ -221,8 +255,16 @@ const StudentTab = () => {
                   .includes(classDayFilter.substring(0, 3).toLowerCase())),
           );
 
+    if (statusFilter !== "all") {
+      filteredRows = filteredRows.filter((student) =>
+        statusFilter === "noLongerInDas"
+          ? student.noLongerInDas
+          : !student.noLongerInDas,
+      );
+    }
+
     setFilteredTableRows(filteredRows);
-  }, [tableRows, lcFilter, searchFilter, classDayFilter]);
+  }, [tableRows, lcFilter, searchFilter, classDayFilter, statusFilter]);
 
   const columns: GridColDef[] = [
     {
@@ -267,13 +309,29 @@ const StudentTab = () => {
     {
       field: "learningCentre",
       headerName: "Learning Centre",
-      width: 300,
+      width: 220,
+    },
+    {
+      field: "noLongerInDas",
+      headerName: "Status",
+      width: 150,
+      renderCell: (params: GridRenderCellParams) =>
+        params.row.noLongerInDas ? (
+          <Typography className='text-[14px] text-[#F4A295]'>
+            {NO_LONGER_IN_DAS}
+          </Typography>
+        ) : (
+          <></>
+        ),
     },
     {
       field: " ",
       headerName: " ",
-      width: 100,
+      width: 120,
       renderCell: (params: GridRenderCellParams) => {
+        const markLabel = params.row.noLongerInDas
+          ? "Mark as still in DAS"
+          : `Mark as ${NO_LONGER_IN_DAS}`;
         return (
           <div className='flex flex-row gap-2 items-center justify-start'>
             <SvgIcon
@@ -283,13 +341,28 @@ const StudentTab = () => {
               sx={{ width: "24px", cursor: "pointer" }}
               onClick={() => onViewStudentOnClick(params.row, true)}
             />
-            <SvgIcon
-              className='hover:cursor-pointer'
-              component={ThrashIcon}
-              viewBox='0 0 24 24'
-              sx={{ width: "24px", cursor: "pointer" }}
-              onClick={() => onDeleteButtonOnClick(params.row)}
-            />
+            <button
+              type='button'
+              title={markLabel}
+              aria-label={markLabel}
+              className='flex items-center text-[#F4A295]'
+              onClick={() =>
+                setDasStatus([params.row], !params.row.noLongerInDas)
+              }
+            >
+              <span className='material-icons'>
+                {params.row.noLongerInDas ? "person_add" : "person_off"}
+              </span>
+            </button>
+            {isAdmin && (
+              <SvgIcon
+                className='hover:cursor-pointer'
+                component={ThrashIcon}
+                viewBox='0 0 24 24'
+                sx={{ width: "24px", cursor: "pointer" }}
+                onClick={() => onDeleteButtonOnClick(params.row)}
+              />
+            )}
           </div>
         );
       },
@@ -315,6 +388,16 @@ const StudentTab = () => {
               setLcFilter(data.value);
             }}
           />
+          {isAdmin && (
+            <AppSelect
+              label='Status'
+              value={statusDropdown[0]}
+              data={statusDropdown}
+              onChange={(data: OptionData) => {
+                setStatusFilter(data.value);
+              }}
+            />
+          )}
           <AppButton
             className='rounded-lg bg-transparent border border-[#F4A295] border-opacity-100 text-[#F4A295]'
             variant={ButtonVariant.OUTLINED}
@@ -338,10 +421,24 @@ const StudentTab = () => {
           />
         ) : (
           <div className='flex flex-row gap-2 items-center justify-end'>
-            <ThrashIcon
-              className='[&>path]:fill-[#f4a295] hover:cursor-pointer'
-              onClick={onDeleteSelectionOnClick}
-            />
+            <AppButton
+              variant={ButtonVariant.OUTLINED}
+              onClick={() => setDasStatus(getSelectedRows(), true)}
+            >
+              Mark {NO_LONGER_IN_DAS}
+            </AppButton>
+            <AppButton
+              variant={ButtonVariant.OUTLINED}
+              onClick={() => setDasStatus(getSelectedRows(), false)}
+            >
+              Mark still in DAS
+            </AppButton>
+            {isAdmin && (
+              <ThrashIcon
+                className='[&>path]:fill-[#f4a295] hover:cursor-pointer'
+                onClick={onDeleteSelectionOnClick}
+              />
+            )}
           </div>
         )}
       </div>

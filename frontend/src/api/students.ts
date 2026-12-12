@@ -52,6 +52,12 @@ export const updateStudent = (id: string, student: UpdateStudentData) => {
   return axiosAuth.put(`${API_URL}/students/${id}`, student);
 };
 
+export const setStudentDasStatus = (id: string, noLongerInDas: boolean) => {
+  return axiosAuth.put(`${API_URL}/students/${id}/das-status`, {
+    noLongerInDas,
+  });
+};
+
 export const deleteStudent = (id: string) => {
   return axiosAuth.delete(`${API_URL}/students/${id}`);
 };

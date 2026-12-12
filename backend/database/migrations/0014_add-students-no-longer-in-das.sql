@@ -1,0 +1,1 @@
+ALTER TABLE students ADD COLUMN no_longer_in_das BOOLEAN NOT NULL DEFAULT FALSE;

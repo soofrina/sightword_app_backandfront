@@ -15,6 +15,7 @@ import SvgIcon from "@mui/material/SvgIcon";
 import { ReactComponent as PencilIcon } from "assets/PencilIcon.svg";
 import { ReactComponent as ThrashIcon } from "assets/ThrashIcon.svg";
 import AddLearningCentrePopUp from "./addLearningCentrePopUp";
+import { useIsAdmin } from "@base/utility/permissions";
 
 export type LearningCentreRowFormat = {
   id: string;
@@ -25,6 +26,8 @@ const learningCentreTab: React.FC = () => {
   const [showDeleteLCs, setShowDeleteLCs] = useState<boolean>(false);
   const [showEditLC, setShowEditLC] = useState<boolean>(false);
   const [showCreateLC, setShowCreateLC] = useState<boolean>(false);
+  // Deleting a centre also removes its classes, so only admins can do it
+  const isAdmin = useIsAdmin();
 
   // Pop Up data
   const [selectionIds, setSelectionIds] = useState<GridSelectionModel>([]);
@@ -107,12 +110,14 @@ const learningCentreTab: React.FC = () => {
               sx={{ width: "24px", cursor: "pointer" }}
               onClick={() => onEditButtonOnClick(params.row)}
             />
-            <SvgIcon
-              component={ThrashIcon}
-              viewBox='0 0 24 24'
-              sx={{ width: "24px", cursor: "pointer" }}
-              onClick={() => onDeleteButtonOnClick(params.row)}
-            />
+            {isAdmin && (
+              <SvgIcon
+                component={ThrashIcon}
+                viewBox='0 0 24 24'
+                sx={{ width: "24px", cursor: "pointer" }}
+                onClick={() => onDeleteButtonOnClick(params.row)}
+              />
+            )}
           </div>
         );
       },
@@ -126,14 +131,14 @@ const learningCentreTab: React.FC = () => {
           onChange={(event: ChangeEvent<HTMLInputElement>) => { setSearchFilter(event.target.value); }}
         />
         {!showAltControl && <AppButton onClick={() => setShowCreateLC(true)}>Add Learning Centre</AppButton>}
-        {showAltControl && <ThrashIcon className="hover:cursor-pointer" onClick={onDeleteSelectionOnClick} />}
+        {showAltControl && isAdmin && <ThrashIcon className="hover:cursor-pointer" onClick={onDeleteSelectionOnClick} />}
       </div>
 
       <Table 
         columns={columns} 
         rows={filteredTableRows}
         onSelectionChange={onTableSelectionChange}
-        showCheckBox
+        showCheckBox={isAdmin}
       />
 
       <AddLearningCentrePopUp

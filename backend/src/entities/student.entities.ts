@@ -31,6 +31,9 @@ export class Student {
   @Column({ type: "text", nullable: true })
   comments: string | null = null;
 
+  @Column({ name: "no_longer_in_das", type: "boolean", default: false })
+  noLongerInDas = false;
+
   @UpdateDateColumn({ name: "updated_at", default: () => "NOW()" })
   updatedAt!: Date;
 

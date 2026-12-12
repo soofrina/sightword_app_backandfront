@@ -45,14 +45,14 @@ export class AuthenticationController {
   }
 
   @Post("refresh")
-  refresh(
+  async refresh(
     @Headers("Authorization") headers: string,
     @Body() data: RefreshDto,
-  ): AccessDto {
-    const previousAccessToken = headers.substring(7);
+  ): Promise<AccessDto> {
+    const previousAccessToken = (headers ?? "").substring(7);
     const previousRefreshToken = data.refreshToken;
     const { accessToken, refreshToken } =
-      this.authenticationService.refreshToken(
+      await this.authenticationService.refreshToken(
         previousAccessToken,
         previousRefreshToken,
       );

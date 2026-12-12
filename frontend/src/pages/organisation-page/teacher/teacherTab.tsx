@@ -33,6 +33,7 @@ import { MassClassData, TeacherMassData } from "@base/type/dataTypes";
 import { getMassTeachers } from "@base/api/teachers";
 import { useQuery } from "@tanstack/react-query";
 import { getAllAdmins } from "@base/api/admins";
+import { useIsAdmin } from "@base/utility/permissions";
 
 export type TeacherRowFormat = {
   // temporary types to satisfy typescript requirements
@@ -81,6 +82,8 @@ const getColSelectData = (
 };
 
 const TeacherTab = () => {
+  // Only admins can add, edit or delete teachers. Teachers can view them.
+  const isAdmin = useIsAdmin();
   const [showAltControl, setShowAltControl] = useState<boolean>(false);
   const [showTeacherClasses, setShowTeacherClasses] = useState<boolean>(false);
   const [showDeleteTeachers, setShowDeleteTeachers] = useState<boolean>(false);
@@ -305,14 +308,16 @@ const TeacherTab = () => {
               component={EyeIcon}
               viewBox='0 0 24 24'
               sx={{ width: "24px", cursor: "pointer" }}
-              onClick={() => onViewTeacherOnClick(params.row, true)}
+              onClick={() => onViewTeacherOnClick(params.row, isAdmin)}
             />
-            <SvgIcon
-              component={ThrashIcon}
-              viewBox='0 0 24 24'
-              sx={{ width: "24px", cursor: "pointer" }}
-              onClick={() => onDeleteButtonOnClick(params.row)}
-            />
+            {isAdmin && (
+              <SvgIcon
+                component={ThrashIcon}
+                viewBox='0 0 24 24'
+                sx={{ width: "24px", cursor: "pointer" }}
+                onClick={() => onDeleteButtonOnClick(params.row)}
+              />
+            )}
           </div>
         );
       },
@@ -339,7 +344,9 @@ const TeacherTab = () => {
             }}
           />
         </div>
-        {!showAltControl ? (
+        {!isAdmin ? (
+          <></>
+        ) : !showAltControl ? (
           <AppDropdown
             data={createTeachersDropdown}
             title='Add Teachers'
@@ -358,7 +365,7 @@ const TeacherTab = () => {
         columns={columns}
         rows={filteredTableRows}
         onSelectionChange={onTableSelectionChange}
-        showCheckBox
+        showCheckBox={isAdmin}
       />
       <ViewClassesPopUp
         open={showTeacherClasses}
@@ -399,7 +406,8 @@ const TeacherTab = () => {
           setShowTeacherInfo(false);
         }}
         data={toViewTeacher}
-        editNow={editViewTeacherNow}
+        editNow={isAdmin && editViewTeacherNow}
+        canEdit={isAdmin}
       />
     </>
   );
