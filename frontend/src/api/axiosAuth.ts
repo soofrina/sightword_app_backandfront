@@ -6,6 +6,7 @@ import { getRecoil, resetRecoil, setRecoil } from "recoil-nexus";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://localhost:8080";
 const axiosAuth = axios.create();
+let isSigningOut = false;
 
 axiosAuth.interceptors.request.use(async (config) => {
   const token = getRecoil(tokenAtom);
@@ -59,33 +60,53 @@ axiosAuth.interceptors.response.use(
       console.log("Auto Refreshing Token");
       // set as true to prevent infinite loop
       originalRequest._retry = true;
-      // Make a call with the refresh cookie to obtain a new token
-      const refreshResponse = await axios.post<UserToken>(
-        `${API_URL}/authentication/refresh`,
-        { refreshToken: token.refreshToken },
-        {
-          headers: {
-            Authorization: `Bearer ${token.accessToken}`,
+      // Make a call with the refresh token to obtain a new token.
+      // axios throws on a 401 here, so a failed refresh must be caught,
+      // otherwise the page stays open with empty lists and no message.
+      let refreshResponse;
+      try {
+        refreshResponse = await axios.post<UserToken>(
+          `${API_URL}/authentication/refresh`,
+          { refreshToken: token.refreshToken },
+          {
+            headers: {
+              Authorization: `Bearer ${token.accessToken}`,
+            },
           },
-        },
-      );
+        );
+      } catch {
+        refreshResponse = undefined;
+      }
       if (
-        refreshResponse.status !== 204 &&
-        refreshResponse.status !== 201 &&
-        refreshResponse.status !== 200
+        !refreshResponse ||
+        (refreshResponse.status !== 204 &&
+          refreshResponse.status !== 201 &&
+          refreshResponse.status !== 200)
       ) {
         console.log("Failed to refresh token");
-        toast.error("Session expired, please login again.", {
-          position: "bottom-right",
-          autoClose: 5000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-          progress: undefined,
-          theme: "light",
-        });
-        resetRecoil(userAtom);
+        if (!isSigningOut) {
+          // Several requests can fail at once; show one message and send
+          // the user to the login page a single time
+          isSigningOut = true;
+          toast.error("Your session has expired. Please log in again.", {
+            position: "bottom-right",
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: "light",
+          });
+          resetRecoil(tokenAtom);
+          resetRecoil(userAtom);
+          setTimeout(() => {
+            isSigningOut = false;
+            if (window.location.pathname !== "/login") {
+              window.location.assign("/login");
+            }
+          }, 1500);
+        }
         throw error;
       }
       setRecoil(tokenAtom, refreshResponse.data);
