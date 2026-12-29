@@ -119,7 +119,8 @@ const LessonJourney = ({ lessonId }: LessonJourneyProps) => {
   lws.forEach((lw) => {
     // sort each lessonword's attempts in descending attempt time order, latest attempt at idx 0
     lw.attempts.sort(
-      (a, b) => b.attemptedAt.getTime() - a.attemptedAt.getTime(),
+      (a, b) =>
+        new Date(b.attemptedAt).getTime() - new Date(a.attemptedAt).getTime(),
     );
   });
 
@@ -152,57 +153,49 @@ const LessonJourney = ({ lessonId }: LessonJourneyProps) => {
     // case 1: no lesson word attempts at all - i.e. fresh start
     // case 2: have lesson word attempts, but some words have no attempt
     // case 3: halfway through LRP stage for some word (i.e. have word attempts, but not for all words)
-    const lessonWordsNoAttempts = [...lws].filter(
-      (lw) => lw.attempts.length === 0,
-    );
+    if (lws.length === 0) return;
 
-    if (lessonWordsNoAttempts.length <= lws.length) {
-      for (let idx = 0; idx < lws.length; idx++) {
-        const lw = lws[idx];
-        const numLwAttempts = lw.attempts.length;
-        // case 1 & 2
-        if (numLwAttempts === 0) {
-          const progress: Progress = {
-            lrpSubstage: LessonJourneyRecapStage.SHOW_WORD,
-            quizSubstage: 0,
-            resultSubstage: 0,
-            wordIdx: idx,
-            section: LessonJourneySection.LRP,
-          };
-          setCurrentProgress(progress);
-          setMaxProgress(progress);
-          break;
-        }
-
-        // case 3
-        const latestLwAttempt = lw.attempts[numLwAttempts - 1];
-        if (
-          latestLwAttempt.imageApprovalStatus ===
-            ImageApprovalStatus.REJECTED ||
-          (latestLwAttempt.progress !== WordAttemptProgress.QUIZ &&
-            latestLwAttempt.progress !== WordAttemptProgress.COMPLETED)
-        ) {
-          const progress: Progress = {
-            lrpSubstage: convertLwAttemptToStage(latestLwAttempt),
-            quizSubstage: 0,
-            resultSubstage: 0,
-            wordIdx: idx,
-            section: LessonJourneySection.LRP,
-          };
-          setCurrentProgress(progress);
-          setMaxProgress(progress);
-          break;
-        }
+    // Attempts are sorted newest first (above), so attempts[0] is the latest.
+    for (let idx = 0; idx < lws.length; idx++) {
+      const lw = lws[idx];
+      // case 1 & 2
+      if (lw.attempts.length === 0) {
+        const progress: Progress = {
+          lrpSubstage: LessonJourneyRecapStage.SHOW_WORD,
+          quizSubstage: 0,
+          resultSubstage: 0,
+          wordIdx: idx,
+          section: LessonJourneySection.LRP,
+        };
+        setCurrentProgress(progress);
+        setMaxProgress(progress);
+        return;
       }
-      return;
+
+      // case 3
+      const latestLwAttempt = lw.attempts[0];
+      if (
+        latestLwAttempt.imageApprovalStatus === ImageApprovalStatus.REJECTED ||
+        (latestLwAttempt.progress !== WordAttemptProgress.QUIZ &&
+          latestLwAttempt.progress !== WordAttemptProgress.COMPLETED)
+      ) {
+        const progress: Progress = {
+          lrpSubstage: convertLwAttemptToStage(latestLwAttempt),
+          quizSubstage: 0,
+          resultSubstage: 0,
+          wordIdx: idx,
+          section: LessonJourneySection.LRP,
+        };
+        setCurrentProgress(progress);
+        setMaxProgress(progress);
+        return;
+      }
     }
 
     // case 4: completed LRP stages for all words, now quiz stage
-    const lessonWordsQuizStage = [...lws].filter((lw) => {
-      const numLwAttempts = lw.attempts.length;
-      const latestLwAttempt = lw.attempts[numLwAttempts - 1];
-      return latestLwAttempt.progress === WordAttemptProgress.QUIZ;
-    });
+    const lessonWordsQuizStage = [...lws].filter(
+      (lw) => lw.attempts[0]?.progress === WordAttemptProgress.QUIZ,
+    );
     if (lessonWordsQuizStage.length === lws.length) {
       const progress: Progress = {
         lrpSubstage: 0,
@@ -244,7 +237,7 @@ const LessonJourney = ({ lessonId }: LessonJourneyProps) => {
       return latestLwAttempt?.personalisedImageLink;
     }
 
-    const defaultImage = words[0]?.images[0] ?? "";
+    const defaultImage = words[currentProgress.wordIdx]?.images?.[0] ?? "";
     return defaultImage;
   };
 
@@ -669,7 +662,7 @@ const LessonJourney = ({ lessonId }: LessonJourneyProps) => {
                 wordIdx={currentProgress.wordIdx}
                 isQuiz
                 onLoad={defaultQuizOnLoad}
-                wordAttemptId={lws[currentProgress.wordIdx]?.attempts[0].id}
+                wordAttemptId={lws[currentProgress.wordIdx]?.attempts[0]?.id}
               />
             )}
 
