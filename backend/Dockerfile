@@ -5,7 +5,7 @@ WORKDIR /app
 
 # Install every dependency (the Nest CLI needed for the build is a devDependency).
 COPY ["package.json", "yarn.lock", "./"]
-RUN yarn install --frozen-lockfile --ignore-scripts --production=false
+RUN yarn install --frozen-lockfile --ignore-scripts --ignore-engines --production=false
 
 # Build the app into dist/.
 COPY . .

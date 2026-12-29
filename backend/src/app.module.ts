@@ -43,7 +43,7 @@ const ConfigurationModule = ConfigModule.forRoot({
     S3_KEY_SECRET: Joi.string().required(),
     S3_BUCKET: Joi.string().required(),
     S3_REGION: Joi.string().default("ap-southeast-1"),
-    DB_SSL: Joi.boolean().default(false),
+    DB_SSL: Joi.boolean().optional(),
     DB_CLIENT: Joi.string().optional(),
     IS_HEROKU: Joi.boolean().default(false),
     DATABASE_URL: Joi.string().allow("").optional(),
@@ -80,7 +80,7 @@ const ConfigurationModule = ConfigModule.forRoot({
           username: pg.user,
           password: pg.password as string | undefined,
           database: pg.database,
-          ssl: pg.ssl ? { rejectUnauthorized: false } : false,
+          ssl: pg.ssl ? { rejectUnauthorized: false } : undefined,
           entities: [__dirname + "/entities/**/*.{js,ts}"],
           logging: true,
         };
