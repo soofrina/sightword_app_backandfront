@@ -13,7 +13,8 @@ async function main() {
   } catch (err) {
     error("Failed to connect to the server");
     error(err);
-    return; // Exit if connection fails
+    process.exitCode = 1; // so `migrate && start:prod` does not start the app
+    return;
   }
 
   try {
@@ -23,6 +24,7 @@ async function main() {
   } catch (err) {
     error("Migrations failed");
     error(err);
+    process.exitCode = 1;
   } finally {
     log("Closing client");
     await client.end();
@@ -32,4 +34,7 @@ async function main() {
 log("Starting");
 void main()
   .then(() => log("Finished"))
-  .catch((err: unknown) => error(err));
+  .catch((err: unknown) => {
+    error(err);
+    process.exitCode = 1;
+  });

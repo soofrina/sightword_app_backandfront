@@ -1,5 +1,6 @@
 import { ConfigService } from "@nestjs/config";
 import { Pool, PoolClient } from "pg";
+import { getPgConfig } from "./connection";
 import { Querier } from "./database.types";
 import {
   HttpException,
@@ -15,13 +16,7 @@ export class DatabaseService implements OnModuleDestroy {
   private readonly pool: Pool;
 
   constructor(private readonly configService: ConfigService) {
-    this.pool = new Pool({
-      database: this.configService.getOrThrow("DB_NAME"),
-      host: this.configService.getOrThrow("DB_HOST"),
-      password: this.configService.getOrThrow("DB_PASSWORD"),
-      port: this.configService.getOrThrow("DB_PORT"),
-      user: this.configService.getOrThrow("DB_USER"),
-    });
+    this.pool = new Pool(getPgConfig((key) => this.configService.get(key)));
   }
 
   private readonly loggerService = new Logger("DatabaseService");

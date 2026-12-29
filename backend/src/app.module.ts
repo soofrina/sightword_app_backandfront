@@ -20,6 +20,7 @@ import { WordAttemptsModule } from "resources/wordAttempts/wordAttempts.module";
 import { QuizAttemptsModule } from "resources/quizAttempts/quizAttempts.module";
 import { APP_FILTER } from "@nestjs/core";
 import { AllExceptionsFilter } from "utils/AllExceptionsFilter";
+import { getPgConfig } from "./database/connection";
 
 const ConfigurationModule = ConfigModule.forRoot({
   cache: true,
@@ -41,8 +42,11 @@ const ConfigurationModule = ConfigModule.forRoot({
     S3_ACCESS_KEY: Joi.string().required(),
     S3_KEY_SECRET: Joi.string().required(),
     S3_BUCKET: Joi.string().required(),
+    S3_REGION: Joi.string().default("ap-southeast-1"),
+    DB_SSL: Joi.boolean().default(false),
+    DB_CLIENT: Joi.string().optional(),
     IS_HEROKU: Joi.boolean().default(false),
-    DATABASE_URL: Joi.string().default(null),
+    DATABASE_URL: Joi.string().allow("").optional(),
   }),
 });
 
@@ -66,32 +70,20 @@ const ConfigurationModule = ConfigModule.forRoot({
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => {
-        if (!configService.getOrThrow<boolean>("IS_HEROKU"))
-          return {
-            type: "postgres" as const,
-            host: configService.getOrThrow<string>("DB_HOST"),
-            port: configService.getOrThrow<number>("DB_PORT"),
-            username: configService.getOrThrow<string>("DB_USER"),
-            password: configService.getOrThrow<string>("DB_PASSWORD"),
-            database: configService.getOrThrow<string>("DB_NAME"),
-            entities: [__dirname + "/entities/**/*.{js,ts}"],
-            logging: true,
-          } as TypeOrmModuleOptions;
-
-        // When Heroku is in use, use the information from DATABASE_URL
+      useFactory: (configService: ConfigService): TypeOrmModuleOptions => {
+        const pg = getPgConfig((key) => configService.get(key));
         return {
           type: "postgres" as const,
-          url: configService.getOrThrow<string>("DATABASE_URL"),
-          ssl: true,
-          extra: {
-            ssl: {
-              rejectUnauthorized: false,
-            },
-          },
+          url: pg.connectionString,
+          host: pg.host,
+          port: pg.port,
+          username: pg.user,
+          password: pg.password as string | undefined,
+          database: pg.database,
+          ssl: pg.ssl ? { rejectUnauthorized: false } : false,
           entities: [__dirname + "/entities/**/*.{js,ts}"],
           logging: true,
-        } as TypeOrmModuleOptions;
+        };
       },
     }),
   ],

@@ -8,6 +8,7 @@ import { v4 as uuidv4 } from "uuid";
 export class S3Service {
   private readonly s3: S3Client;
   private readonly bucketName: string;
+  private readonly region: string;
   private readonly logger = new Logger("S3Service");
 
   constructor(private readonly configService: ConfigService) {
@@ -15,8 +16,9 @@ export class S3Service {
     const keySecret: string = configService.getOrThrow("S3_KEY_SECRET");
 
     this.bucketName = configService.getOrThrow("S3_BUCKET");
+    this.region = configService.get("S3_REGION") ?? "ap-southeast-1";
     this.s3 = new S3Client({
-      region: "ap-southeast-1",
+      region: this.region,
       credentials: {
         accessKeyId: accessKey,
         secretAccessKey: keySecret,
@@ -47,14 +49,13 @@ export class S3Service {
       Body: file.buffer,
       ContentType: mime,
       ContentDisposition: "inline",
-      CreateBucketConfiguration: {
-        LocationConstraint: "ap-southeast-1",
-      },
     };
 
     try {
       await this.s3.send(new PutObjectCommand(params));
-      return `https://${this.bucketName}.s3.amazonaws.com/${String(name)}`;
+      return `https://${this.bucketName}.s3.${
+        this.region
+      }.amazonaws.com/${String(name)}`;
     } catch (e) {
       if (e instanceof Error)
         this.logger.warn(`Failed to upload file due to ${e.message}`);
